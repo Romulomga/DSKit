@@ -174,12 +174,17 @@ public enum DSInputMetrics {
     }
 }
 
-/// A field with its placeholder drawn as text that wraps at the field's own size.
+/// A field with its placeholder drawn as text at the field's own size.
 /// The system prompt of a single-line `TextField` shrinks a long placeholder to fit
 /// one line, so at large Dynamic Type sizes it ends up much smaller than the rest of
-/// the screen. The field keeps its own prompt, drawn clear, so VoiceOver and UI tests
-/// still read the placeholder value.
+/// the screen. Up to the largest standard size the placeholder stays on one line,
+/// cut with "…", and the field keeps the height of every other input; only at the
+/// accessibility sizes does it wrap, where cutting would hide most of it. The field
+/// keeps its own prompt, drawn clear, so VoiceOver and UI tests still read the
+/// placeholder value.
 struct DSFieldWithPlaceholder<Field: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     let placeholder: LocalizedStringKey
     let isShown: Bool
     @ViewBuilder let field: Field
@@ -189,7 +194,9 @@ struct DSFieldWithPlaceholder<Field: View>: View {
             // Always laid out, hidden once there is text: the field keeps its height on the first letter.
             Text(placeholder)
                 .foregroundStyle(Color(uiColor: .placeholderText))
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .truncationMode(.tail)
+                .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
                 .opacity(isShown ? 1 : 0)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)

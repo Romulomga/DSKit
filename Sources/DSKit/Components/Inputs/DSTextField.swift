@@ -16,7 +16,8 @@ public struct DSSecureToggleIcons: Sendable {
 /// Styled text field: optional title, leading icon, secure entry with a reveal
 /// toggle, helper/error caption and clear button. Keyboard, content type,
 /// capitalization and submit label are parameters because the inner field is
-/// private. Focus can be driven from outside through `focus`.
+/// private. Focus can be driven from outside through `focus`. `onClear` runs after the clear button empties
+/// the text, and only then: typing the text away does not call it.
 public struct DSTextField: View {
     @Environment(\.dsHapticsEnabled) private var hapticsEnabled
     @FocusState private var isFocused: Bool
@@ -40,6 +41,7 @@ public struct DSTextField: View {
     private let focus: FocusState<Bool>.Binding?
     private let onSubmit: (() -> Void)?
     private let onEditingChanged: ((Bool) -> Void)?
+    private let onClear: (() -> Void)?
 
     public init(
         title: LocalizedStringKey? = nil,
@@ -59,7 +61,8 @@ public struct DSTextField: View {
         submitLabel: SubmitLabel = .return,
         focus: FocusState<Bool>.Binding? = nil,
         onSubmit: (() -> Void)? = nil,
-        onEditingChanged: ((Bool) -> Void)? = nil
+        onEditingChanged: ((Bool) -> Void)? = nil,
+        onClear: (() -> Void)? = nil
     ) {
         self.title = title
         self.placeholder = placeholder
@@ -79,6 +82,7 @@ public struct DSTextField: View {
         self.focus = focus
         self.onSubmit = onSubmit
         self.onEditingChanged = onEditingChanged
+        self.onClear = onClear
     }
 
     private var hasError: Bool { isInvalid || errorMessage != nil }
@@ -149,7 +153,7 @@ public struct DSTextField: View {
 
     private var clearButton: some View {
         Button {
-            text = ""
+            clear()
             DSHaptics.light(if: hapticsEnabled)
         } label: {
             Image(systemName: "xmark.circle.fill")
@@ -157,6 +161,12 @@ public struct DSTextField: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Clear", bundle: .dsKit))
+    }
+
+    /// The clear button's action: the text goes empty, then the caller hears it was the button.
+    func clear() {
+        text = ""
+        onClear?()
     }
 }
 

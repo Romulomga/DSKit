@@ -71,8 +71,37 @@ struct DSDiscardGuardTests {
 
         _ = Color.clear.dsBackDiscardGuard(hasChanges: true)
         _ = Color.clear.dsBackDiscardGuard(hasChanges: true, keepEditingLabel: "Continue", backLabel: "Previous")
+        _ = Color.clear.dsBackDiscardGuard(hasChanges: true, backTint: .white)
 
         _ = Color.clear.dsDiscardConfirmation(isPresented: flag) {}
         _ = Color.clear.dsDiscardConfirmation(isPresented: flag, keepEditingLabel: LocalizedStringKey("Continue")) {}
+    }
+
+    /// A bar has the accent color of the app: a chevron of the same color can't be seen there.
+    @MainActor
+    @Test func theBackButtonHasItsOwnColorWhenItIsGivenOne() throws {
+        let accent = UIColor(red: 1, green: 0, blue: 0, alpha: 1)
+        let inherited = DSGuardBackButton(label: "Back", tint: nil) {}.tint(Color(uiColor: accent))
+        let own = DSGuardBackButton(label: "Back", tint: Color(red: 0, green: 0, blue: 1)) {}.tint(Color(uiColor: accent))
+
+        #expect(try paint(of: inherited) == [255, 0, 0])
+        #expect(try paint(of: own) == [0, 0, 255])
+    }
+
+    /// The color of the most opaque pixel of the view.
+    @MainActor
+    private func paint(of view: some View) throws -> [UInt8] {
+        let renderer = ImageRenderer(content: view.font(.system(size: 60, weight: .black)).padding())
+        let image = try #require(renderer.cgImage)
+        let (width, height) = (image.width, image.height)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let darkest = try #require(stride(from: 0, to: pixels.count, by: 4).max { pixels[$0 + 3] < pixels[$1 + 3] })
+        return Array(pixels[darkest..<darkest + 3])
     }
 }

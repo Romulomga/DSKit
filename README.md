@@ -171,7 +171,8 @@ editor. The dialog buttons carry fixed identifiers in `DSAccessibilityID`
 An app with languages the package lacks passes its own texts, so no button
 falls back to English. A `LocalizedStringKey` given by the app is looked up in
 the app's catalog; an already resolved `String` goes in wrapped, and is shown
-as it is. `backLabel` is what VoiceOver reads for the guard's back button.
+as it is. `backLabel` is what VoiceOver reads for the guard's back button, and
+`backTint` its color, for a bar painted with the app's accent color.
 
 ```swift
 .dsBackDiscardGuard(

@@ -1007,16 +1007,6 @@
         }
       }
     },
-    "Not selected": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not selected"
-          }
-        }
-      }
-    },
     "One item per line": {
       "localizations": {
         "ar": {

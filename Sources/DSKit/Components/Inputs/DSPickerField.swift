@@ -11,6 +11,14 @@ public struct DSPickerOption<Value: Hashable>: Identifiable {
     }
 }
 
+enum DSPickerFieldLogic {
+    /// What VoiceOver reads as the value is what the field shows. With no title the placeholder is already the label, and is not
+    /// said twice.
+    static func spokenValue(selected: LocalizedStringKey?, placeholder: LocalizedStringKey, hasTitle: Bool) -> LocalizedStringKey {
+        selected ?? (hasTitle ? placeholder : "")
+    }
+}
+
 /// Single-choice field that looks like `DSTextField` and opens a menu:
 /// optional title, placeholder while nothing is selected, chevron (or a custom
 /// trailing icon), error/helper caption. `hugsContent` makes it as narrow as
@@ -90,7 +98,9 @@ public struct DSPickerField<Value: Hashable>: View {
                 .fixedSize(horizontal: hugsContent, vertical: false)
             }
             .accessibilityLabel(Text(title ?? placeholder))
-            .accessibilityValue(Text(selectedLabel ?? "Not selected", bundle: .dsKit))
+            .accessibilityValue(
+                Text(DSPickerFieldLogic.spokenValue(selected: selectedLabel, placeholder: placeholder, hasTitle: title != nil))
+            )
 
             DSFieldCaption(errorMessage: errorMessage, helperText: helperText)
         }

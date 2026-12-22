@@ -178,6 +178,30 @@ private struct DSSnapshotDiscardGuardModifier<Snapshot: Equatable>: ViewModifier
 
 // MARK: - Pushed screen guard
 
+/// The guard's own back button. The system paints a bar button with the tint around it; `tint` is for a bar where that color does
+/// not show.
+struct DSGuardBackButton: View {
+    let label: LocalizedStringKey
+    let tint: Color?
+    let action: () -> Void
+
+    var body: some View {
+        if let tint {
+            button.tint(tint)
+        } else {
+            button
+        }
+    }
+
+    private var button: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.backward")
+        }
+        .accessibilityLabel(Text(label))
+        .accessibilityIdentifier(DSAccessibilityID.discardBack)
+    }
+}
+
 private struct DSBackDiscardGuardModifier: ViewModifier {
     let hasChanges: Bool
     let title: LocalizedStringKey
@@ -185,6 +209,7 @@ private struct DSBackDiscardGuardModifier: ViewModifier {
     let discardLabel: LocalizedStringKey
     let keepEditingLabel: LocalizedStringKey
     let backLabel: LocalizedStringKey
+    let backTint: Color?
     let presentation: DSDiscardPresentation
     let onDiscard: (() -> Void)?
 
@@ -201,13 +226,7 @@ private struct DSBackDiscardGuardModifier: ViewModifier {
             .toolbar {
                 if isGuarding {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            showsConfirmation = true
-                        } label: {
-                            Image(systemName: "chevron.backward")
-                        }
-                        .accessibilityLabel(Text(backLabel))
-                        .accessibilityIdentifier(DSAccessibilityID.discardBack)
+                        DSGuardBackButton(label: backLabel, tint: backTint) { showsConfirmation = true }
                     }
                 }
             }
@@ -310,7 +329,9 @@ public extension View {
     /// Guards a pushed screen: while `hasChanges` is true the system back
     /// button (and its swipe) gives way to one that asks first. Discarding
     /// pops the screen unless `onDiscard` says otherwise. `backLabel` is what
-    /// VoiceOver reads for that button.
+    /// VoiceOver reads for that button. `backTint` is its color on a bar
+    /// painted with the accent color, where the tint around it would not show
+    /// (a tint put around the screen would paint the answers of the question).
     func dsBackDiscardGuard(
         hasChanges: Bool,
         title: LocalizedStringKey = LocalizedStringKey(String(localized: "Discard changes?", bundle: .dsKit)),
@@ -318,6 +339,7 @@ public extension View {
         discardLabel: LocalizedStringKey = LocalizedStringKey(String(localized: "Discard", bundle: .dsKit)),
         keepEditingLabel: LocalizedStringKey = LocalizedStringKey(String(localized: "Keep editing", bundle: .dsKit)),
         backLabel: LocalizedStringKey = LocalizedStringKey(String(localized: "Back", bundle: .dsKit)),
+        backTint: Color? = nil,
         presentation: DSDiscardPresentation = .alert,
         onDiscard: (() -> Void)? = nil
     ) -> some View {
@@ -329,6 +351,7 @@ public extension View {
                 discardLabel: discardLabel,
                 keepEditingLabel: keepEditingLabel,
                 backLabel: backLabel,
+                backTint: backTint,
                 presentation: presentation,
                 onDiscard: onDiscard
             )

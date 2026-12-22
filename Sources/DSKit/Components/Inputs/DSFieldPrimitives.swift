@@ -105,9 +105,13 @@ public struct DSFieldCaption: View {
 /// border that tells the state (hairline → accent on focus → error red).
 /// Build custom inputs (code fields, paired fields, pickers) on top of it so
 /// they match `DSTextField` exactly. Tapping the box calls `onTap`, which
-/// custom inputs use to move focus into their field.
+/// custom inputs use to move focus into their field. Without `onTap` the box
+/// leaves the tap to what is around it: a `Button`, a menu, a tappable row.
 public struct DSInputBox<Content: View>: View {
     @Environment(\.dsSurfaceLevel) private var level
+    /// The least width of the icon column, so that the texts of a form line up. A wider symbol widens its own: at the
+    /// largest sizes a symbol grows faster than `ScaledMetric`, and in a fixed column it ran over the text.
+    @ScaledMetric(relativeTo: .body) private var iconWidth = DSInputMetrics.iconWidth
 
     private let leadingIcon: Image?
     private let isFocused: Bool
@@ -133,7 +137,8 @@ public struct DSInputBox<Content: View>: View {
         HStack(spacing: DSSpacing.sm) {
             if let leadingIcon {
                 leadingIcon
-                    .frame(width: DSInputMetrics.iconWidth)
+                    // Never narrower than at the regular size: an asset icon does not shrink with the text.
+                    .frame(minWidth: max(DSInputMetrics.iconWidth, iconWidth))
                     .accessibilityHidden(true)
             }
             content
@@ -150,7 +155,7 @@ public struct DSInputBox<Content: View>: View {
                               lineWidth: DSInputMetrics.borderWidth(isFocused: isFocused, isInvalid: isInvalid))
         )
         .contentShape(Rectangle())
-        .onTapGesture { onTap?() }
+        .gesture(TapGesture().onEnded { onTap?() }, including: onTap == nil ? .subviews : .all)
         .animation(.easeOut(duration: 0.15), value: isFocused)
         .animation(.easeOut(duration: 0.15), value: isInvalid)
     }

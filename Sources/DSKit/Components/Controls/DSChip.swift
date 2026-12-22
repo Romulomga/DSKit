@@ -12,6 +12,9 @@ public struct DSChip: View {
     @Environment(\.dsHapticsEnabled) private var hapticsEnabled
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dsSurfaceLevel) private var level
+    @ScaledMetric(relativeTo: .subheadline) private var lineHeight = DSChipShape.lineHeight
+
+    static let verticalPadding: CGFloat = 14
 
     private let title: LocalizedStringKey
     private let emoji: String?
@@ -51,13 +54,13 @@ public struct DSChip: View {
                 }
             }
             .padding(.horizontal, DSSpacing.md)
-            .padding(.vertical, 14)
+            .padding(.vertical, Self.verticalPadding)
             .frame(maxWidth: .infinity)
             .background(
-                Capsule().fill(isSelected ? theme.primary.opacity(0.12) : Color.surface(level: level))
+                shape.fill(isSelected ? theme.primary.opacity(0.12) : Self.restingFill(level: level))
             )
             .overlay(
-                Capsule().strokeBorder(
+                shape.strokeBorder(
                     isSelected ? theme.primary : Color.clear,
                     lineWidth: 1.5
                 )
@@ -67,6 +70,16 @@ public struct DSChip: View {
         .buttonStyle(DSPressableButtonStyle())
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var shape: DSChipShape {
+        DSChipShape(verticalPadding: Self.verticalPadding, lineHeight: lineHeight)
+    }
+
+    /// With no outline at rest, the fill is what sets the chip apart from what is behind it. A card on the grouped canvas is
+    /// already `surfaceElevated`, so inside one the chip goes back to `surface`.
+    static func restingFill(level: Int) -> Color {
+        level > 1 ? .surface : .surface(level: level)
     }
 
     @ViewBuilder
@@ -115,5 +128,19 @@ private struct DSChipPreviewHost: View {
 #Preview("Chip — dark") {
     DSChipPreviewHost()
         .preferredColorScheme(.dark)
+}
+
+#Preview("Chip — in a card, largest text") {
+    DSCard {
+        VStack(spacing: DSSpacing.sm) {
+            DSChip("Voltando ao trabalho", isSelected: false) {}
+
+            DSChip("Voltando ao trabalho", isSelected: true) {}
+        }
+    }
+    .padding(DSSpacing.lg)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .dsGroupedCanvas()
+    .dynamicTypeSize(.accessibility5)
 }
 #endif

@@ -5,6 +5,7 @@ import SwiftUI
 public struct DSOptionChip: View {
     @Environment(\.dsTheme) private var theme
     @Environment(\.dsHapticsEnabled) private var hapticsEnabled
+    @ScaledMetric(relativeTo: .subheadline) private var lineHeight = DSChipShape.lineHeight
 
     private let title: LocalizedStringKey
     private let systemImage: String?
@@ -32,7 +33,7 @@ public struct DSOptionChip: View {
             .padding(.vertical, DSSpacing.sm)
             .foregroundStyle(isSelected ? theme.onPrimary : theme.primary)
             .background(isSelected ? theme.primary : theme.primary.opacity(0.12))
-            .clipShape(Capsule())
+            .clipShape(DSChipShape(verticalPadding: DSSpacing.sm, lineHeight: lineHeight))
         }
         .buttonStyle(DSPressableButtonStyle())
         .accessibilityAddTraits(isSelected ? .isSelected : [])

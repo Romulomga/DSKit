@@ -109,9 +109,6 @@ public struct DSFieldCaption: View {
 /// leaves the tap to what is around it: a `Button`, a menu, a tappable row.
 public struct DSInputBox<Content: View>: View {
     @Environment(\.dsSurfaceLevel) private var level
-    /// The least width of the icon column, so that the texts of a form line up. A wider symbol widens its own: at the
-    /// largest sizes a symbol grows faster than `ScaledMetric`, and in a fixed column it ran over the text.
-    @ScaledMetric(relativeTo: .body) private var iconWidth = DSInputMetrics.iconWidth
 
     private let leadingIcon: Image?
     private let isFocused: Bool
@@ -136,9 +133,8 @@ public struct DSInputBox<Content: View>: View {
     public var body: some View {
         HStack(spacing: DSSpacing.sm) {
             if let leadingIcon {
-                leadingIcon
-                    // Never narrower than at the regular size: an asset icon does not shrink with the text.
-                    .frame(minWidth: max(DSInputMetrics.iconWidth, iconWidth))
+                iconColumn
+                    .overlay { leadingIcon }
                     .accessibilityHidden(true)
             }
             content
@@ -158,6 +154,14 @@ public struct DSInputBox<Content: View>: View {
         .gesture(TapGesture().onEnded { onTap?() }, including: onTap == nil ? .subviews : .all)
         .animation(.easeOut(duration: 0.15), value: isFocused)
         .animation(.easeOut(duration: 0.15), value: isInvalid)
+    }
+
+    /// As wide as a magnifier in the field's font, whatever the icon: the texts of a form line up, and at the largest sizes the
+    /// icon has room to grow (a symbol grows faster than `ScaledMetric`). Never under 20 pt, for the asset icons.
+    private var iconColumn: some View {
+        Image(systemName: "magnifyingglass")
+            .hidden()
+            .frame(minWidth: DSInputMetrics.iconWidth)
     }
 }
 

@@ -83,6 +83,11 @@ private struct DSToastModifier: ViewModifier {
     @Binding var toast: DSToastMessage?
     let duration: TimeInterval
 
+    /// The time of the toast on screen. Not a `.task` of the toast, which is cancelled with the view: clearing then took
+    /// away the toast that had just replaced it, and the one still there on the next case of a `switch` (what goes over a
+    /// bare `switch` is drawn once per case). It runs out under a covered screen too, so nothing old is there on the return.
+    @State private var countdown: Task<Void, Never>?
+
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
@@ -91,15 +96,21 @@ private struct DSToastModifier: ViewModifier {
                         .padding(.horizontal, DSSpacing.lg)
                         .padding(.top, DSSpacing.md)
                         .transition(.move(edge: .top).combined(with: .opacity))
-                        .task(id: toast) {
-                            try? await Task.sleep(for: .seconds(duration))
-                            withAnimation(DSMotion.medium) {
-                                self.toast = nil
-                            }
-                        }
                 }
             }
             .animation(DSMotion.spring, value: toast)
+            .onChange(of: toast, initial: true) { _, toast in countDown(toast) }
+    }
+
+    private func countDown(_ shown: DSToastMessage?) {
+        countdown?.cancel()
+        guard let shown else { return }
+
+        countdown = Task {
+            guard (try? await Task.sleep(for: .seconds(duration))) != nil, toast == shown else { return }
+
+            withAnimation(DSMotion.medium) { toast = nil }
+        }
     }
 }
 
